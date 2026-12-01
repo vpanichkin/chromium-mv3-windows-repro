@@ -4,12 +4,6 @@ Grammarly’s content script opens a port to its Manifest V3 service worker duri
 
 Our matched VM test reproduced this delay with both a cold port connection and a one-shot message. Forcing the running-worker priority boost on took the registration-to-callback interval from **10–13 seconds to under 2 ms** in both modes. Physical Windows scheduler traces for the one-shot test show that the worker thread spent most of this interval ready to run and waiting for CPU time.
 
-## What we’re asking Chromium to investigate
-
-Trace the renderer priority and the worker thread’s scheduling state from `OnStarted` through entry into the callback for the event that woke the worker. We would like to know whether the startup boost ends while that event is still queued and whether keeping priority through its dispatch removes the delay under CPU load. The port path is essential to the test because Grammarly opens a connection with `runtime.connect`.
-
-Please measure both **listener registration → `onConnect` entry (T2 → T3)** and **`runtime.connect` → first port reply (T0 → T4)** with the proposed change. Track **wake-up (T0 → T1)** alongside them so a faster callback translates into a faster reply. The forced running-worker boost provides a reference for the callback improvement.
-
 ## What the extension does
 
 The runner warms the fixture and verifies that the worker is stopped before each timed request. The content script lives in a local test tab. In one-shot mode it sends a ping and waits for a reply. In port mode it opens a connection and immediately queues a ping. In both modes the worker registers its first listener synchronously and replies as soon as it handles the ping.
@@ -58,6 +52,12 @@ We interleaved both paths on Chrome `158.0.8127.89` in a Windows ARM64 VM (build
 In port mode, the queued ping reached `Port.onMessage` within **0.9 ms** of `onConnect` entry in every loaded trial. Both low-priority load controls completed their full round trips in **47.5–48.7 ms**. [Per-trial CSV](evidence/windows-vm-timings.csv)
 
 In a separate one-shot test on physical Windows x64, Chrome `158.0.8127.88` recorded `OnStarted` within **0.2–3.9 ms** of listener registration in three traced boost-off trials. The worker thread then spent **2.70–5.85 s** ready to run and waiting for CPU time, accounting for at least **85%** of the registration-to-callback interval in each trace. [Evidence notes and trace summaries](evidence/README.md)
+
+## Request for Chromium
+
+Could you trace renderer priority on physical Windows from `OnStarted` through `runtime.onConnect` to determine whether startup priority drops while the cold connection is still queued? If so, could you test keeping that priority through dispatch of the event that woke the worker?
+
+Please include the cold port path in validation. Under matched CPU load, compare **listener registration → `onConnect` entry (T2 → T3)** and **`runtime.connect` → first port reply (T0 → T4)** before and after the change. Record wake-up (T0 → T1) alongside both measurements. The forced running-worker boost provides a reference for how much the callback delay can shrink.
 
 ## Run on Windows
 
