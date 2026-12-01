@@ -1,0 +1,15 @@
+pair,order,mode,arm,browser,guestCpuBusyPercent,workerStateBefore,outcome,setupError,evaluationAfterSendMs,registrationToConnectMs,connectToPortMessageMs,messageToReplyMs,replyIssuedToPageMs
+1,1,one-shot,boost,Chrome/158.0.8127.89,100,STOPPED,reply,,19090.1,1.7,,19092.7,0.5
+1,2,port,idle,Chrome/158.0.8127.89,100,STOPPED,reply,,44.9,1.2,0.7,47.5,0.3
+1,3,one-shot,stock,Chrome/158.0.8127.89,100,STOPPED,reply,,13116.5,10602.5,,29661.4,5942
+1,4,one-shot,idle,Chrome/158.0.8127.89,100,STOPPED,reply,,46.5,1.5,,48.7,0.3
+1,5,port,boost,Chrome/158.0.8127.89,100,STOPPED,reply,,14344.4,1,0.5,14346.7,0.4
+1,6,port,stock,Chrome/158.0.8127.89,100,STOPPED,reply,,14329.7,10606.6,0.9,28508.9,3571.3
+2,1,one-shot,stock,Chrome/158.0.8127.89,100,STOPPED,reply,,19050,11813.2,,36808.1,5944.4
+2,2,port,boost,Chrome/158.0.8127.89,100,STOPPED,reply,,14350.7,1.1,0.5,14353.1,0.4
+2,3,one-shot,boost,Chrome/158.0.8127.89,100,STOPPED,reply,,17867.1,1.4,,17869.6,0.6
+2,4,port,stock,Chrome/158.0.8127.89,100,STOPPED,reply,,15528.9,11782.8,0.8,30888.1,3575.1
+3,1,one-shot,boost,Chrome/158.0.8127.89,100,STOPPED,reply,,10743.6,1.7,,10746.2,0.4
+3,2,one-shot,stock,Chrome/158.0.8127.89,100,STOPPED,reply,,27349,13025.8,,41581.2,1205.8
+3,3,port,stock,Chrome/158.0.8127.89,100,STOPPED,reply,,12005.6,10554.4,0.6,26135.9,3574.9
+3,4,port,boost,Chrome/158.0.8127.89,100,STOPPED,reply,,14346.3,1.3,0.4,14348.5,0.1

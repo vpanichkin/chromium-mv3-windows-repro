@@ -1,0 +1,4 @@
+trial,registration_to_callback_ms,ready_ms,waiting_ms,running_ms,events_lost,buffers_lost
+1,3157.483,2701.863,454.495,1.125,0,0
+2,5685.684,5683.645,0.402,1.637,0,0
+3,5854.254,5851.187,0.43,2.637,0,0

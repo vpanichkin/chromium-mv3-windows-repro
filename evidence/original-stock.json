@@ -1,0 +1,96 @@
+{
+  "traceEvents": [
+    {
+      "pid": 5972,
+      "tid": 6648,
+      "name": "mv3-repro:message-send",
+      "ts": 0,
+      "ph": "I",
+      "cat": "mv3-repro"
+    },
+    {
+      "pid": 1560,
+      "tid": 8252,
+      "name": "ServiceWorkerVersion::StartWorkerRequested",
+      "ts": 7125208,
+      "ph": "I",
+      "cat": "mv3-repro"
+    },
+    {
+      "pid": 1560,
+      "tid": 8252,
+      "dur": 2111,
+      "name": "EmbeddedWorkerInstance::Start",
+      "ts": 7125539,
+      "ph": "X",
+      "cat": "mv3-repro"
+    },
+    {
+      "pid": 1560,
+      "tid": 8252,
+      "dur": 19,
+      "name": "RenderProcessHostImpl::UpdateProcessPriority",
+      "ts": 27313164,
+      "ph": "X",
+      "cat": "mv3-repro"
+    },
+    {
+      "pid": 3992,
+      "tid": 3280,
+      "name": "mv3-repro:worker-js",
+      "ts": 32144252,
+      "ph": "I",
+      "cat": "mv3-repro"
+    },
+    {
+      "pid": 3992,
+      "tid": 3280,
+      "name": "mv3-repro:listener-registered",
+      "ts": 32144730,
+      "ph": "I",
+      "cat": "mv3-repro"
+    },
+    {
+      "pid": 3992,
+      "tid": 3280,
+      "name": "ServiceWorkerContextClient::SendWorkerStarted",
+      "ts": 32144914,
+      "ph": "I",
+      "cat": "mv3-repro"
+    },
+    {
+      "pid": 1560,
+      "tid": 8252,
+      "dur": 526,
+      "name": "EmbeddedWorkerInstance::OnStarted",
+      "ts": 32159085,
+      "ph": "X",
+      "cat": "mv3-repro"
+    },
+    {
+      "pid": 1560,
+      "tid": 8252,
+      "dur": 174,
+      "name": "RenderProcessHostImpl::UpdateProcessPriority",
+      "ts": 32159109,
+      "ph": "X",
+      "cat": "mv3-repro"
+    },
+    {
+      "pid": 1560,
+      "tid": 8252,
+      "name": "ServiceWorkerVersion::StartWorkerFinished",
+      "ts": 32159298,
+      "ph": "I",
+      "cat": "mv3-repro"
+    },
+    {
+      "pid": 3992,
+      "tid": 3280,
+      "name": "mv3-repro:listener-entry",
+      "ts": 43938139,
+      "ph": "I",
+      "cat": "mv3-repro"
+    }
+  ]
+}

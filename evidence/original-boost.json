@@ -1,0 +1,105 @@
+{
+  "traceEvents": [
+    {
+      "pid": 4204,
+      "tid": 1996,
+      "name": "mv3-repro:message-send",
+      "ts": 0,
+      "ph": "I",
+      "cat": "mv3-repro"
+    },
+    {
+      "pid": 2996,
+      "tid": 3848,
+      "name": "ServiceWorkerVersion::StartWorkerRequested",
+      "ts": 5953113,
+      "ph": "I",
+      "cat": "mv3-repro"
+    },
+    {
+      "pid": 2996,
+      "tid": 3848,
+      "dur": 2586,
+      "name": "EmbeddedWorkerInstance::Start",
+      "ts": 5953568,
+      "ph": "X",
+      "cat": "mv3-repro"
+    },
+    {
+      "pid": 2996,
+      "tid": 3848,
+      "dur": 31,
+      "name": "RenderProcessHostImpl::UpdateProcessPriority",
+      "ts": 17941584,
+      "ph": "X",
+      "cat": "mv3-repro"
+    },
+    {
+      "pid": 8840,
+      "tid": 3504,
+      "name": "mv3-repro:worker-js",
+      "ts": 18027136,
+      "ph": "I",
+      "cat": "mv3-repro"
+    },
+    {
+      "pid": 8840,
+      "tid": 3504,
+      "name": "mv3-repro:listener-registered",
+      "ts": 18027621,
+      "ph": "I",
+      "cat": "mv3-repro"
+    },
+    {
+      "pid": 8840,
+      "tid": 3504,
+      "name": "ServiceWorkerContextClient::SendWorkerStarted",
+      "ts": 18027784,
+      "ph": "I",
+      "cat": "mv3-repro"
+    },
+    {
+      "pid": 2996,
+      "tid": 3848,
+      "dur": 387,
+      "name": "EmbeddedWorkerInstance::OnStarted",
+      "ts": 18027857,
+      "ph": "X",
+      "cat": "mv3-repro"
+    },
+    {
+      "pid": 2996,
+      "tid": 3848,
+      "dur": 34,
+      "name": "RenderProcessHostImpl::UpdateProcessPriority",
+      "ts": 18027893,
+      "ph": "X",
+      "cat": "mv3-repro"
+    },
+    {
+      "pid": 2996,
+      "tid": 3848,
+      "name": "ServiceWorkerVersion::StartWorkerFinished",
+      "ts": 18027930,
+      "ph": "I",
+      "cat": "mv3-repro"
+    },
+    {
+      "pid": 2996,
+      "tid": 3848,
+      "dur": 24,
+      "name": "RenderProcessHostImpl::UpdateProcessPriority",
+      "ts": 18028330,
+      "ph": "X",
+      "cat": "mv3-repro"
+    },
+    {
+      "pid": 8840,
+      "tid": 3504,
+      "name": "mv3-repro:listener-entry",
+      "ts": 18046306,
+      "ph": "I",
+      "cat": "mv3-repro"
+    }
+  ]
+}

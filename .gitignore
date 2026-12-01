@@ -1,0 +1,4 @@
+/results/
+/latest-result.txt
+*.etl
+.DS_Store

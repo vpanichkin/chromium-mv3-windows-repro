@@ -1,0 +1,22 @@
+{
+  "manifest_version": 3,
+  "name": "MV3 Windows messaging timing (port)",
+  "version": "1.0.0",
+  "host_permissions": [
+    "http://127.0.0.1/*"
+  ],
+  "background": {
+    "service_worker": "worker.js"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "http://127.0.0.1/mv3-wakeup-repro*"
+      ],
+      "js": [
+        "probe.js"
+      ],
+      "run_at": "document_idle"
+    }
+  ]
+}
