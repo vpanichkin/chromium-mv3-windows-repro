@@ -1,0 +1,12 @@
+condition,trial,running_boost,cpu_burners,cpu_busy_percent,trace_recorded,outcome,connect_to_first_js_ms,registration_to_on_connect_ms,on_connect_to_first_port_message_ms,connect_to_first_reply_ms,registration_to_on_started_ms,on_started_to_backgrounded_ms,on_started_to_foreground_restored_ms,on_started_to_on_connect_ms
+no-added-load,1,forced-off,0,78.3,True,reply,235.876,1.248,1.653,241.4,0.235,0.059,,1.013
+one-fewer-burner,1,forced-on,21,93.4,True,reply,259.061,1.703,0.552,262.3,0.223,0.016,0.971,1.48
+one-fewer-burner,1,forced-off,21,91,True,reply,395.156,16601.146,4756.75,21755.3,0.235,0.026,,16600.911
+full-timing,1,forced-on,22,91.9,False,reply,494.2,1.5,0.4,497.3,,,,
+full-timing,1,forced-off,22,91.5,False,reply,631.3,2986.5,3,3670.6,,,,
+full-traced,1,forced-off,22,91,True,reply,671.045,4611.031,16.949,5464.5,0.306,0.017,,4610.725
+full-traced,1,forced-on,22,91.7,True,reply,631.961,1.797,0.639,635.7,0.238,0.018,1.015,1.559
+full-traced,2,forced-on,22,91.7,True,reply,519.698,1.573,0.541,523,0.211,0.016,0.904,1.362
+full-traced,2,forced-off,22,91,True,reply,250.262,21537.491,1.09,21790.2,0.276,0.018,,21537.215
+full-traced,3,forced-off,22,91.6,True,reply,314.837,3009.628,4.016,3457,0.944,0.019,,3008.684
+full-traced,3,forced-on,22,94.7,True,reply,370.198,1.725,0.541,373.8,0.224,0.013,1.046,1.501

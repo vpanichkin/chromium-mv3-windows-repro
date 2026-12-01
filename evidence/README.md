@@ -1,5 +1,13 @@
 # Reference results
 
+## Physical Windows x64, cold port connection
+
+[Per-trial port timings and priority changes](native-x64-port-timings.csv) cover 11 trials on Chrome `158.0.8127.88` and Windows 11 25H2 build `26200.8457`. The test kept the startup boost at its default and forced the broad running-worker boost off or on. Nine trials have Chrome traces. The other two captured timings only.
+
+The trace-derived columns use one renderer per trial, matched by its child process ID to the worker’s JavaScript timing marks. The `on_started_to_*` columns are milliseconds relative to Chrome’s `EmbeddedWorkerInstance::OnStarted` event. A blank priority-restoration value in a traced row means the trace showed no foreground restoration before `onConnect`. Timing-only rows have blank trace-derived fields.
+
+CPU busy percentages and phase durations are included. The CSV omits machine identifiers, absolute timestamps, paths, and raw trace metadata. The Windows Ready-state measurements below come from the separate one-shot scheduler analysis.
+
 ## Matched Windows VM comparison
 
 Chrome 158.0.8127.89, Windows ARM64 build 26300.9974, Node.js 24.16.0, four vCPUs. The startup boost stayed at the browser default. We ran three trials per loaded condition with four normal-priority CPU burners, plus one low-priority burner control per API. The VM reported 100% CPU busy during loaded trials. All 14 trials replied.
@@ -19,4 +27,4 @@ In all loaded port trials, the first queued message ran within 0.9 ms of `onConn
 
 The [physical Windows x64 scheduler summary](native-x64-scheduler-summary.csv) reports thread-state durations in three traced one-shot trials on Chrome 158.0.8127.88, Windows 11 25H2 build 26200.8457. The machine had 22 logical processors and ran 22 normal-priority CPU burners (90.5–94.4% measured CPU busy). The startup boost stayed at its default and the running-worker boost was forced off. Chrome recorded `OnStarted` within 0.2–3.9 ms of listener registration. The worker thread spent 2.70–5.85 seconds Ready and waiting for CPU time, at least 85% of each registration-to-callback interval. In the corresponding three boost-on traced trials, the entire callback interval was 2.19–10.21 ms.
 
-These scheduler measurements cover the one-shot fixture. The port evidence comes from the matched VM timing run.
+These scheduler measurements cover the one-shot fixture. The physical Windows port results report Chrome’s priority changes and callback timings.

@@ -2,7 +2,7 @@
 
 Grammarly’s content script opens a port to its Manifest V3 service worker during initialization. Under heavy CPU load on Windows, Chrome can take seconds to enter the worker’s `runtime.onConnect` callback even after the worker has run JavaScript and registered its listener. Until the callback runs, the content script’s queued request cannot reach the worker over that port.
 
-Our matched VM test reproduced this delay with both a cold port connection and a one-shot message. Forcing the running-worker priority boost on took the registration-to-callback interval from **10–13 seconds to under 2 ms** in both modes. Physical Windows scheduler traces for the one-shot test show that the worker thread spent most of this interval ready to run and waiting for CPU time.
+We reproduced the cold connection delay on physical Windows x64. Chrome marked the worker’s renderer as backgrounded immediately after `OnStarted`, while the cold connection callback was still pending. The broad running-worker boost served as a positive control for the priority change.
 
 ## What the extension does
 
@@ -40,6 +40,21 @@ sequenceDiagram
 
 ## Results
 
+### Physical Windows x64, cold port connection
+
+We ran Chrome `158.0.8127.88` on Windows 11 25H2 build `26200.8457`. Each setting had three traced trials with 22 normal-priority CPU burners and 91.0–94.7% measured CPU usage across the six trials. The startup boost stayed at the browser default.
+
+| Measured interval | Running-worker boost forced off | Running-worker boost forced on |
+|---|---:|---:|
+| `OnStarted` → renderer marked backgrounded | 17–19 µs | 13–18 µs |
+| `OnStarted` → foreground priority restored | No restoration before `onConnect` | 0.90–1.05 ms |
+| Listener registration → `onConnect` | 3.01–21.54 s | 1.57–1.80 ms |
+| `runtime.connect` → first port reply | 3.46–21.79 s | 0.37–0.64 s |
+
+Chrome first marked the renderer as backgrounded in both settings. With the broad boost on, Chrome restored foreground priority before `onConnect` in all three trials. With it off, the renderer remained backgrounded throughout the callback wait. The timing-only pair also reproduced the callback gap, at **2.99 s off** and **1.5 ms on**. [Per-trial timings and priority changes](evidence/native-x64-port-timings.csv)
+
+### Matched Windows VM, one-shot and port APIs
+
 We interleaved both paths on Chrome `158.0.8127.89` in a Windows ARM64 VM (build `26300.9974`, four vCPUs). Each loaded condition used four normal-priority CPU burners, with reported CPU usage at 100%. The startup boost stayed at the browser default. Each loaded row summarizes three trials, and all trials replied.
 
 | Messaging path | Running-worker boost | T0 → T1, first worker JS | T2 → T3, first callback | T0 → T4, round trip |
@@ -51,13 +66,15 @@ We interleaved both paths on Chrome `158.0.8127.89` in a Windows ARM64 VM (build
 
 In port mode, the queued ping reached `Port.onMessage` within **0.9 ms** of `onConnect` entry in every loaded trial. Both low-priority load controls completed their full round trips in **47.5–48.7 ms**. [Per-trial CSV](evidence/windows-vm-timings.csv)
 
-In a separate one-shot test on physical Windows x64, Chrome `158.0.8127.88` recorded `OnStarted` within **0.2–3.9 ms** of listener registration in three traced boost-off trials. The worker thread then spent **2.70–5.85 s** ready to run and waiting for CPU time, accounting for at least **85%** of the registration-to-callback interval in each trace. [Evidence notes and trace summaries](evidence/README.md)
+### Physical Windows x64, one-shot scheduler traces
+
+In a separate one-shot test, Chrome `158.0.8127.88` recorded `OnStarted` within **0.2–3.9 ms** of listener registration in three traced boost-off trials. The worker thread then spent **2.70–5.85 s** ready to run and waiting for CPU time, accounting for at least **85%** of the registration-to-callback interval in each trace. [Evidence notes and trace summaries](evidence/README.md)
 
 ## Request for Chromium
 
-Could you trace renderer priority on physical Windows from `OnStarted` through `runtime.onConnect` to determine whether startup priority drops while the cold connection is still queued? If so, could you test keeping that priority through dispatch of the event that woke the worker?
+Could you test keeping startup priority through dispatch of the event that woke the worker? On physical Windows, we observed the renderer enter background priority after `OnStarted` and remain there while a cold `onConnect` was pending. A short-lived boost through that callback would let us test whether closing this interval is enough.
 
-Please include the cold port path in validation. Under matched CPU load, compare **listener registration → `onConnect` entry (T2 → T3)** and **`runtime.connect` → first port reply (T0 → T4)** before and after the change. Record wake-up (T0 → T1) alongside both measurements. The forced running-worker boost provides a reference for how much the callback delay can shrink.
+Please compare **listener registration → `onConnect` entry (T2 → T3)** and **`runtime.connect` → first port reply (T0 → T4)** before and after the change, with matched CPU load and the broad running-worker boost off. Record **wake-up (T0 → T1)** alongside both measurements and keep the one-shot path as a second check.
 
 ## Run on Windows
 
