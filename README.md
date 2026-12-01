@@ -1,6 +1,14 @@
 # Delayed MV3 service worker callbacks on Windows
 
-Under heavy CPU load on Windows, a Chrome extension service worker can start, run JavaScript, and register its listener, then wait seconds before Chrome enters the callback. A minimal Manifest V3 extension reproduced that delay with both one-shot messaging and a cold port connection. Forcing the running-worker priority boost on reduced the callback delay to milliseconds in our matched tests. The worker could still take seconds to reach its first JavaScript statement.
+Grammarly’s content script opens a port to its Manifest V3 service worker during initialization. Under heavy CPU load on Windows, Chrome can take seconds to enter the worker’s `runtime.onConnect` callback even after the worker has run JavaScript and registered its listener. Until the callback runs, the content script’s queued request cannot reach the worker over that port.
+
+Our matched VM test reproduced this delay with both a cold port connection and a one-shot message. Forcing the running-worker priority boost on took the registration-to-callback interval from **10–13 seconds to under 2 ms** in both modes. Physical Windows scheduler traces for the one-shot test show that the worker thread spent most of this interval ready to run and waiting for CPU time.
+
+## What we’re asking Chromium to investigate
+
+Trace the renderer priority and the worker thread’s scheduling state from `OnStarted` through entry into the callback for the event that woke the worker. We would like to know whether the startup boost ends while that event is still queued and whether keeping priority through its dispatch removes the delay under CPU load. The port path is essential to the test because Grammarly opens a connection with `runtime.connect`.
+
+Please measure both **listener registration → `onConnect` entry (T2 → T3)** and **`runtime.connect` → first port reply (T0 → T4)** with the proposed change. Track **wake-up (T0 → T1)** alongside them so a faster callback translates into a faster reply. The forced running-worker boost provides a reference for the callback improvement.
 
 ## What the extension does
 
@@ -34,7 +42,7 @@ sequenceDiagram
     Chrome-->>Tab: T4 · Content script receives pong
 ```
 
-**T0 → T1** measures worker wake-up. **T2 → T3** isolates the wait after listener registration. **T0 → T4** measures the full round trip, including delivery of the reply back to the tab.
+**T2 → T3 is the gap this report asks Chromium to investigate.** **T0 → T1** measures worker wake-up. **T0 → T4** measures the full round trip, including delivery of the reply back to the tab.
 
 ## Results
 
@@ -67,7 +75,7 @@ Use an interactive Windows desktop with Node.js 22+ and Chrome for Testing, Chro
 .\Run-Repro.ps1 -Chrome 'C:\path\to\chrome.exe' -Pairs 3
 ```
 
-The runner uses one normal-priority CPU burner per logical processor by default. It randomizes the order of the four loaded conditions within each block and adds one low-priority burner control per API in the first block. The published VM run used four burners. Add `-Load 4` explicitly to request that count on a machine with at least four logical processors.
+The runner uses one normal-priority CPU burner per logical processor by default. It randomizes the order of the four loaded conditions within each block and adds one low-priority burner control per API in the first block. The reference VM run used four burners. Add `-Load 4` explicitly to request that count on a machine with at least four logical processors.
 
 | Option | What it controls |
 |---|---|
