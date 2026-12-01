@@ -1,38 +1,96 @@
-# MV3 worker callback latency on Windows
+# Delayed MV3 service worker callbacks on Windows
 
-Compare two ways a content script wakes a stopped Manifest V3 service worker. The one-shot fixture calls `runtime.sendMessage` and measures entry into `runtime.onMessage`. The port fixture calls `runtime.connect`, immediately posts a ping, and measures entry into `runtime.onConnect` and delivery to `Port.onMessage`.
+Under heavy CPU load on Windows, a Chrome extension service worker can start, run JavaScript, and register its listener, then wait seconds before Chrome enters the callback. A minimal Manifest V3 extension reproduced that delay with both one-shot messaging and a cold port connection. Forcing the running-worker priority boost on reduced the callback delay to milliseconds in our matched tests. The worker could still take seconds to reach its first JavaScript statement.
+
+## What the extension does
+
+The runner warms the fixture and verifies that the worker is stopped before each timed request. The content script lives in a local test tab. In one-shot mode it sends a ping and waits for a reply. In port mode it opens a connection and immediately queues a ping. In both modes the worker registers its first listener synchronously and replies as soon as it handles the ping.
+
+```mermaid
+sequenceDiagram
+    participant Tab as Test tab content script
+    participant Chrome
+    participant SW as Extension service worker
+
+    Note over Chrome,SW: Worker is stopped before the timed request
+    alt One-shot message
+        Tab->>Chrome: T0 · runtime.sendMessage(ping)
+        Chrome->>SW: Request worker startup
+        Note right of SW: T1 · First worker JavaScript
+        Note right of SW: T2 · Register runtime.onMessage
+        Chrome->>SW: T3 · Enter runtime.onMessage
+        SW->>Chrome: sendResponse(pong)
+    else Port connection
+        Tab->>Chrome: T0 · runtime.connect()
+        Chrome->>SW: Request worker startup
+        Tab->>Chrome: Queue ping with port.postMessage()
+        Note right of SW: T1 · First worker JavaScript
+        Note right of SW: T2 · Register runtime.onConnect
+        Chrome->>SW: T3 · Enter runtime.onConnect
+        Note right of SW: Register Port.onMessage
+        Chrome->>SW: Deliver queued ping to Port.onMessage
+        SW->>Chrome: port.postMessage(pong)
+    end
+    Chrome-->>Tab: T4 · Content script receives pong
+```
+
+**T0 → T1** measures worker wake-up. **T2 → T3** isolates the wait after listener registration. **T0 → T4** measures the full round trip, including delivery of the reply back to the tab.
+
+## Results
+
+We interleaved both paths on Chrome `158.0.8127.89` in a Windows ARM64 VM (build `26300.9974`, four vCPUs). Each loaded condition used four normal-priority CPU burners, with reported CPU usage at 100%. The startup boost stayed at the browser default. Each loaded row summarizes three trials, and all trials replied.
+
+| Messaging path | Running-worker boost | T0 → T1, first worker JS | T2 → T3, first callback | T0 → T4, round trip |
+|---|---|---:|---:|---:|
+| One-shot message | Forced off | 13.12–27.35 s | 10.60–13.03 s | 29.66–41.58 s |
+| One-shot message | Forced on | 10.74–19.09 s | 1.4–1.7 ms | 10.75–19.09 s |
+| Port connection | Forced off | 12.01–15.53 s | 10.55–11.78 s | 26.14–30.89 s |
+| Port connection | Forced on | 14.34–14.35 s | 1.0–1.3 ms | 14.35 s |
+
+In port mode, the queued ping reached `Port.onMessage` within **0.9 ms** of `onConnect` entry in every loaded trial. Both low-priority load controls completed their full round trips in **47.5–48.7 ms**. [Per-trial CSV](evidence/windows-vm-timings.csv)
+
+In a separate one-shot test on physical Windows x64, Chrome `158.0.8127.88` recorded `OnStarted` within **0.2–3.9 ms** of listener registration in three traced boost-off trials. The worker thread then spent **2.70–5.85 s** ready to run and waiting for CPU time, accounting for at least **85%** of the registration-to-callback interval in each trace. [Evidence notes and trace summaries](evidence/README.md)
 
 ## Run on Windows
 
-Use an interactive Windows desktop with Node.js 22+ and Chrome for Testing, Chromium, or a Chrome build that supports the DevTools `Extensions.loadUnpacked` command. No npm dependencies are required. Open PowerShell in this directory.
+Use an interactive Windows desktop with Node.js 22+ and Chrome for Testing, Chromium, or a Chrome build that supports the DevTools `Extensions.loadUnpacked` command. The fixtures and runner require no npm dependencies. Open PowerShell in this directory.
+
+**Smoke test both APIs without added CPU load**
 
 ```powershell
 .\Run-Repro.ps1 -Chrome 'C:\path\to\chrome.exe' -Pairs 1 -Load 0 -SkipControl
+```
+
+**Repeat the loaded comparison**
+
+```powershell
 .\Run-Repro.ps1 -Chrome 'C:\path\to\chrome.exe' -Pairs 3
 ```
 
-The first command checks that both fixtures can connect and reply without added CPU load. The second runs the loaded comparison. By default it uses one normal-priority CPU burner per logical processor and randomizes the four loaded conditions within each block. The first block also runs a low-priority burner control for each API. CPU utilization can still be high in the control.
+The runner uses one normal-priority CPU burner per logical processor by default. It randomizes the order of the four loaded conditions within each block and adds one low-priority burner control per API in the first block. The published VM run used four burners. Add `-Load 4` explicitly to request that count on a machine with at least four logical processors.
 
-Use `-Mode Both|OneShot|Port` to select the API. `-RunningBoost Compare|Default|Off|On` selects an explicit off/on comparison, browser defaults, or one override. Use `-StartupBoost Default|Off|On` to control the startup boost separately. The overrides set the Chromium features `ExtensionServiceWorkerVoter` and `ServiceWorkerForegroundOnExtensionStartup`. The runner verifies the launch flags. A newer build can rename a feature or change its implementation, so flag presence alone cannot establish that the build honored the override.
-
-Use `-Node` to select a Node executable, `-Load` to select the number of burners, and `-DeadlineSeconds` / `-GraceSeconds` to change the reply window. Use `-SkipControl` to omit the low-priority arms. If a browser cannot load the unpacked fixture or its service worker controls have changed, a setup error is recorded in the JSONL.
-
-## Read the results
-
-The runner uses a fresh browser profile per trial, warms the fixture, and verifies that the worker is stopped before triggering the timed request. The local HTTP and DevTools endpoints bind to loopback. The timed interval makes no DevTools calls.
-
-PowerShell prints the path to the JSONL, which records browser version, Windows build, Node version and architecture, logical CPU count, flags, and outcomes. Compare the same mode and load across boost settings.
-
-| Field | Interval in milliseconds |
+| Option | What it controls |
 |---|---|
-| `evaluationAfterSendMs` | Request or connect call to first worker JavaScript |
-| `registrationToFirstCallbackMs` | Listener registration to `onMessage` or `onConnect` entry |
-| `connectToPortMessageMs` | `onConnect` entry to first `Port.onMessage` entry |
-| `replyIssuedToPageMs` | Worker issuing its reply to the tab receiving it |
-| `messageToReplyMs` | Request or connect call to the tab receiving the reply |
+| `-Chrome`, `-Node` | Select the Chrome and Node executables |
+| `-Mode Both\|OneShot\|Port` | Select the messaging path |
+| `-RunningBoost Compare\|Default\|Off\|On` | Compare forced off and on, use the browser default, or force one setting |
+| `-StartupBoost Default\|Off\|On` | Control the startup boost independently |
+| `-Pairs`, `-Load` | Set the number of blocks and CPU burners |
+| `-DeadlineSeconds`, `-GraceSeconds` | Set the reply deadline and extra collection time |
+| `-SkipControl` | Skip the low-priority burner controls |
 
-A worker returns its timing marks with the reply. A missing reply leaves those phases unobserved. Keep setup errors, transport errors, and late replies with the data.
+The runner checks that Chrome received the requested flags for `ExtensionServiceWorkerVoter` and `ServiceWorkerForegroundOnExtensionStartup`. For newer builds, `-RunningBoost Default` measures browser defaults. Verify the feature names and behavior in your build before interpreting forced settings.
 
-## Reference results
+### Read the output
 
-See [evidence](evidence/README.md) for the loaded ranges, raw matched timings, filtered Chrome traces, and a physical Windows scheduler summary. The bundled runner collects timing results. The trace files are reference captures from separate experiments.
+PowerShell prints the path to the JSONL results. Each run records the browser and Windows build, CPU count, flags, and outcome. Each trial uses a fresh browser profile, with the HTTP and DevTools endpoints bound to loopback. The harness makes no DevTools calls during the timing window.
+
+| JSONL field | Interval in milliseconds |
+|---|---|
+| `evaluationAfterSendMs` | T0 → T1 |
+| `registrationToFirstCallbackMs` | T2 → T3 |
+| `connectToPortMessageMs` | `onConnect` entry → first `Port.onMessage` entry |
+| `replyIssuedToPageMs` | Worker issues the reply → tab receives it |
+| `messageToReplyMs` | T0 → T4 |
+
+Worker timestamps arrive with the reply. A missing reply leaves those phases unobserved. The JSONL records setup and transport errors alongside successful and late replies. The bundled runner collects timings. The browser and scheduler traces in [evidence](evidence/README.md) come from separate experiments.
