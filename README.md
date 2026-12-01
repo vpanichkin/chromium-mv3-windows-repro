@@ -72,9 +72,9 @@ In a separate one-shot test, Chrome `158.0.8127.88` recorded `OnStarted` within 
 
 ## Request for Chromium
 
-Could you test keeping startup priority through dispatch of the event that woke the worker? On physical Windows, we observed the renderer enter background priority after `OnStarted` and remain there while a cold `onConnect` was pending. A short-lived boost through that callback would let us test whether closing this interval is enough.
+Could you test keeping startup priority through dispatch of the event that woke the worker? On physical Windows, the renderer stayed at background priority while a cold `onConnect` was pending. Measure how much of that delay reaches the tab by comparing **listener registration → `onConnect` entry (T2 → T3)** and **`runtime.connect` → first port reply (T0 → T4)** before and after the change.
 
-Please compare **listener registration → `onConnect` entry (T2 → T3)** and **`runtime.connect` → first port reply (T0 → T4)** before and after the change, with matched CPU load and the broad running-worker boost off. Record **wake-up (T0 → T1)** alongside both measurements and keep the one-shot path as a second check.
+Keep CPU load matched and the broad running-worker boost off in both runs. Record **wake-up (T0 → T1)** alongside both measurements and use the one-shot path as a second check.
 
 ## Run on Windows
 
