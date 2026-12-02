@@ -1,5 +1,9 @@
 # Reference results
 
+## Physical Windows x64 confirmation on Chrome 158.0.8127.108
+
+[Per-trial port timings](native-x64-port-chrome-158-0-8127-108.csv) record three timing-only trials per boost setting on Windows build 26100.9974. Each started with a stopped worker and used 22 normal-priority CPU burners. The startup boost stayed at its default. Registration to onConnect took 1.40–6.22 s with the running-worker boost forced off and 1.4–2.0 ms with it forced on.
+
 ## Physical Windows x64, cold port connection
 
 [Per-trial port timings and priority changes](native-x64-port-timings.csv) cover 11 trials on Chrome `158.0.8127.88` and Windows 11 25H2 build `26200.8457`. The test kept the startup boost at its default and forced the broad running-worker boost off or on. Nine trials have Chrome traces. The other two captured timings only.

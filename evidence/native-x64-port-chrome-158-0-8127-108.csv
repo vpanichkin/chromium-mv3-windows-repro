@@ -1,0 +1,7 @@
+pair,order,browser,arm,load,guestCpuBusyPercent,evaluationAfterSendMs,registrationToFirstCallbackMs,connectToPortMessageMs,messageToReplyMs
+1,1,Chrome/158.0.8127.108,on,22,90.1,470.5,2,0.5,473.9
+1,2,Chrome/158.0.8127.108,off,22,91,272,5662.9,0.8,5936.5
+2,1,Chrome/158.0.8127.108,off,22,91.1,277.6,6218.8,0.8,6498.1
+2,2,Chrome/158.0.8127.108,on,22,92.1,309.2,1.6,0.3,312
+3,1,Chrome/158.0.8127.108,on,22,91.7,322.6,1.4,0.5,325.4
+3,2,Chrome/158.0.8127.108,off,22,91.1,300.3,1397.9,6.2,1721
